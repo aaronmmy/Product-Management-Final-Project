@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Language Launch Gate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Plan: verdict strip on top, then setup and scorecard side by side, method notes last. Cool paper, ink text, one blue accent; green/amber/red/slate carry state only. */
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#131a24;--muted:#5a6675;--line:#d5dbe3;--soft:#e9edf2;--accent:#1d4fae;--accent-soft:#e3ebfa;
+--good:#19734a;--good-bg:#e0f2e8;--warn:#8a5a00;--warn-bg:#fbefd2;--crit:#a8321f;--crit-bg:#f9e2dd;--info:#3b4a63;--info-bg:#e4e9f1;
+--f-d:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;--f-b:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--f-m:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131a;--surface:#161d27;--ink:#e6ebf2;--muted:#97a3b4;--line:#2a3442;--soft:#1d2632;--accent:#7ea6f5;--accent-soft:#1b2b4a;--good:#62c796;--good-bg:#143326;--warn:#e8b859;--warn-bg:#3a2c0f;--crit:#f08a76;--crit-bg:#3d1c16;--info:#b3bfd1;--info-bg:#222c3a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e131a;--surface:#161d27;--ink:#e6ebf2;--muted:#97a3b4;--line:#2a3442;--soft:#1d2632;--accent:#7ea6f5;--accent-soft:#1b2b4a;--good:#62c796;--good-bg:#143326;--warn:#e8b859;--warn-bg:#3a2c0f;--crit:#f08a76;--crit-bg:#3d1c16;--info:#b3bfd1;--info-bg:#222c3a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-b)}
+main{max-width:1180px;margin:0 auto;padding:28px 18px 56px;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-d);margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.chip{display:inline-block;font:600 11px var(--f-m);padding:2px 7px;border-radius:999px;background:var(--info-bg);color:var(--info);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:grid;gap:10px}
+.eyebrow{font:600 11.5px var(--f-m);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.names{font-weight:600;font-size:14px;margin-top:-6px}
+h1{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.08}
+.lede{color:var(--muted);max-width:70ch;margin:0}
+.sample{display:inline-block;font:600 12px var(--f-m);background:var(--warn-bg);color:var(--warn);padding:3px 9px;border-radius:6px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.presets span{font-size:13px;color:var(--muted);font-weight:500}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+</style>
+<header>
+  <div class="eyebrow">GSBGID 316 final project prototype</div>
+  <div class="names">Meera Menon · Amrita Palaparthi · Katherine Boggs · Ming Yao</div>
+  <h1>Is this voice language ready for the next gate?</h1>
+  <p class="lede">Score one language on ten quality dimensions, set the stage and the customer context, and get one of four decisions with the reasons, the dimension to fix first and the rollback triggers for the next stage.</p>
+  <div><span class="sample">Inputs are illustrative, not Sierra data. Bars are starting points to calibrate on past launches.</span></div>
+  <div class="presets" role="group" aria-label="Example scenarios"><span>Examples</span>
+    <button class="btn" type="button" data-preset="a" aria-pressed="false">Strong models, first pilot</button>
+    <button class="btn" type="button" data-preset="b" aria-pressed="true">Mid ramp, noisy lines</button>
+    <button class="btn" type="button" data-preset="c" aria-pressed="false">Thin models, deadline pressure</button>
+    <button class="btn" type="button" data-preset="d" aria-pressed="false">Good scores, thin evidence</button>
+  </div>
+</header>
+
+<style>
+.verdict{border-top:5px solid var(--vc);padding:18px 20px 20px;display:grid;gap:16px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.verdict[data-o="proceed"]{--vc:var(--good);--vb:var(--good-bg)}.verdict[data-o="restrict"]{--vc:var(--warn);--vb:var(--warn-bg)}
+.verdict[data-o="evidence"]{--vc:var(--info);--vb:var(--info-bg)}.verdict[data-o="delay"]{--vc:var(--crit);--vb:var(--crit-bg)}
+.v-label{font:600 11px var(--f-m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.v-out{font:800 clamp(24px,3.4vw,34px)/1.1 var(--f-d);color:var(--vc);margin:2px 0 6px}
+.v-sum{margin:0;max-width:60ch}
+.v-col{display:grid;gap:12px;align-content:start;min-width:0}
+.v-col h3{font-size:13.5px}
+.v-col ul{margin:4px 0 0;padding-left:18px;display:grid;gap:5px}
+.v-col li{font-size:14px}
+.msg{background:var(--vb);border-radius:8px;padding:10px 12px;font-size:14px;margin:4px 0 0}
+.copy{justify-self:start}
+@media (max-width:820px){.verdict{grid-template-columns:1fr}}
+</style>
+<section class="card verdict" id="verdict" data-o="restrict" aria-live="polite">
+  <div class="v-col">
+    <div><div class="v-label" id="v-gate"></div><div class="v-out" id="v-out"></div><p class="v-sum" id="v-sum"></p></div>
+    <div><h3>Why</h3><ul id="v-why"></ul></div>
+    <div><h3>What to tell the customer</h3><p class="msg" id="v-msg"></p></div>
+  </div>
+  <div class="v-col">
+    <div><h3>Fix first</h3><p class="v-sum" id="v-lag"></p></div>
+    <div><h3 id="v-next-h">Rollback triggers at the next stage</h3><ul id="v-next"></ul></div>
+    <button class="btn copy" type="button" id="copy">Copy decision record</button>
+  </div>
+</section>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{padding:16px 18px 18px;display:grid;gap:14px}
+.panel h2{font-size:18px;font-weight:700}
+.fld{display:grid;gap:5px}
+.fld>label,.fld>span{font-weight:600;font-size:13px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1 1 auto;background:none;border:0;padding:7px 10px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.checks{display:grid;gap:7px}
+.checks label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.checks input{margin-top:3px;accent-color:var(--accent)}
+.checks label[hidden]{display:none}
+.num{width:64px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font:600 13px var(--f-m);font-variant-numeric:tabular-nums;text-align:right}
+.tblw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:620px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--muted);font-size:12px}
+.k-must{background:var(--crit-bg);color:var(--crit)}.k-perf{background:var(--accent-soft);color:var(--accent)}.k-delight{background:var(--soft);color:var(--muted)}
+.st{font:600 11px var(--f-m);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.st.pass{background:var(--good-bg);color:var(--good)}.st.fail{background:var(--crit-bg);color:var(--crit)}.st.low{background:var(--warn-bg);color:var(--warn)}.st.na{background:var(--soft);color:var(--muted)}
+.bar{font:500 12px var(--f-m);color:var(--muted);white-space:nowrap}
+@media (max-width:900px){.work{grid-template-columns:1fr}}
+</style>
+<div class="work">
+  <section class="card panel" aria-labelledby="setup-h">
+    <h2 id="setup-h">Setup</h2>
+    <div class="fld"><label for="lang">Language</label><input id="lang" class="num" style="width:100%;text-align:left;font-family:var(--f-b)" value="Example language B"></div>
+    <div class="fld"><span id="stage-l">Gate being decided</span>
+      <div class="seg" role="group" aria-labelledby="stage-l" data-key="stage">
+        <button type="button" data-v="pilot">Start pilot</button><button type="button" data-v="ramp">Ramp 10→100%</button><button type="button" data-v="ga">Open GA</button></div>
+      <p class="hint" id="stage-hint"></p></div>
+    <div class="fld"><span id="tier-l">Underlying voice models</span>
+      <div class="seg" role="group" aria-labelledby="tier-l" data-key="tier">
+        <button type="button" data-v="1">Strong</button><button type="button" data-v="2">Usable</button><button type="button" data-v="3">Thin</button></div>
+      <p class="hint" id="tier-hint"></p></div>
+    <div class="fld"><span id="use-l">Customer's use case</span>
+      <div class="seg" role="group" aria-labelledby="use-l" data-key="useCase">
+        <button type="button" data-v="faq">Routine questions</button><button type="button" data-v="transactional">Account changes</button></div>
+      <p class="hint">On transactional calls, interruption handling becomes a must-have.</p></div>
+    <div class="fld"><span>Evidence in hand</span>
+      <div class="checks" id="checks"></div></div>
+    <div class="fld"><label for="partners">Design partners who say yes to "main line tomorrow?"</label><input id="partners" class="num" type="number" min="0" max="9" value="1"></div>
+    <div class="fld"><span id="dl-l">If this customer waits a month</span>
+      <div class="seg" role="group" aria-labelledby="dl-l" data-key="deadline">
+        <button type="button" data-v="low">It can wait</button><button type="button" data-v="high">Churn risk</button></div></div>
+  </section>
+
+  <section class="card panel" aria-labelledby="score-h">
+    <h2 id="score-h">Scorecard</h2>
+    <p class="hint">Pass rate, 0 to 100, on yes/no checks. Must-haves are judged on the worst caller segment (an accent, a noisy channel), performers on the average, with a floor for the worst segment from the ramp on.</p>
+    <div class="tblw"><table>
+      <thead><tr><th>Dimension</th><th>Type</th><th class="n">Average</th><th class="n">Worst segment</th><th>Bar at this gate</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+  </section>
+</div>
+
+<style>
+.notes{padding:18px 20px;display:grid;gap:10px}
+.notes h2{font-size:18px}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 26px}
+.rules p{margin:0;font-size:14px}
+.rules .chip{margin-left:4px}
+footer{font-size:12.5px;color:var(--muted)}
+@media (max-width:820px){.rules{grid-template-columns:1fr}}
+</style>
+<section class="card notes" aria-labelledby="how-h">
+  <h2 id="how-h">How the decision is made</h2>
+  <div class="rules">
+    <p><strong>A failed must-have delays the launch.</strong> Intelligibility and transcription accuracy are must-haves; the rest are performers or delighters. <span class="chip">Kano Model · Barry's S11</span></p>
+    <p><strong>Critical checks pass every time, and the bar is set before testing.</strong> <span class="chip">Anatomy of an eval · Synapse S14</span></p>
+    <p><strong>The bar rises as the door closes.</strong> A pilot with rollback is two-way; GA is close to one-way. <span class="chip">One-Way / Two-Way Doors · Zoox S1</span></p>
+    <p><strong>Read the worst segment, not the average.</strong> <span class="chip">Averages hide the tail · Streamlit S5</span></p>
+    <p><strong>No telemetry, no pilot.</strong> Data cannot be backfilled. <span class="chip">Telemetry first · Streamlit S5</span></p>
+    <p><strong>A partner counts only if its working team tests.</strong> <span class="chip">Enabled is not used · DataBase S7</span></p>
+    <p><strong>Three partners at yes before GA.</strong> <span class="chip">'10 Happy Users' Rule, adapted · DataBase S7</span></p>
+    <p><strong>Triggers are guardrails with pause thresholds, read against a holdout.</strong> <span class="chip">PRD guardrails · Barry's S11</span></p>
+    <p><strong>A deadline changes scope, never a must-have bar.</strong> Chat first is the smallest complete launch. <span class="chip">Cupcake Model · Quarter Summary</span></p>
+    <p><strong>Deploy, pilot, ramp and GA are separate decisions.</strong> <span class="chip">Staged rollout · How Software Gets Built S13</span></p>
+  </div>
+</section>
+<footer>Built for a class project from one interview with a Sierra product manager. It is not a Sierra product and uses no Sierra data. Example scenarios and all thresholds are the team's own.</footer>
+</main>
+
+<script id="logic">
+const DIMS=[
+ {id:"intel",name:"Intelligibility",sub:"No gibberish",kano:"must"},
+ {id:"asr",name:"Transcription accuracy",sub:"Names, numbers, emails",kano:"must"},
+ {id:"addr",name:"Addressee detection",sub:"Caller vs bystander",kano:"perf",fix:"single-speaker settings"},
+ {id:"noise",name:"Background noise handling",sub:"Detection rate",kano:"perf",fix:"cleaner channels; keep noisy lines on the current experience"},
+ {id:"lat",name:"Latency",sub:"Share of turns under threshold",kano:"perf",fix:"a lower traffic share while the slow tail is tuned"},
+ {id:"barge",name:"Interruption handling",sub:"Stops and takes the new point",kano:"perf",fix:"use cases with short turns"},
+ {id:"reg",name:"Register",sub:"Formal or informal fit",kano:"perf",fix:"use cases that match the current register"},
+ {id:"pron",name:"Pronunciation and syntax",sub:"Native-speaker rated",kano:"perf",fix:"a native-speaker review of the most frequent phrases"},
+ {id:"tone",name:"Tone and pitch",sub:"Fits the moment",kano:"perf",fix:"routine calls; avoid high-emotion call types"},
+ {id:"cad",name:"Cadence",sub:"Sounds like talking, not reading",kano:"delight"}];
+const BARS={pilot:{must:90,perf:60,perfWorst:null},ramp:{must:95,perf:75,perfWorst:60},ga:{must:97,perf:85,perfWorst:70}};
+const STAGE={pilot:{name:"Internal evaluation to design-partner pilot",door:"Two-way door: about 10% of one partner's traffic, with rollback."},
+ ramp:{name:"Ramp from 10% to 100% at design partners",door:"Still two-way, but each step exposes more callers."},
+ ga:{name:"General availability",door:"Close to a one-way door: customers build on the language."}};
+const NEEDS={pilot:["telemetry","rollback","team"],ramp:["telemetry","rollback","team","partnerYes"],ga:["telemetry","alerts","limits"]};
+const NEED_TXT={telemetry:"Telemetry is not live, so the stage would produce no evidence",rollback:"Rollback has not been tested",team:"The partner's working team has not committed time to test",
+ partnerYes:"This partner has not yet said yes to the North Star question",alerts:"Alerts and monitoring are not in place for unattended use",limits:"Known limits are not documented for new customers"};
+const NEXT={pilot:["Unintelligible output above the eval floor: flag off at once","Calls ended in the first seconds above baseline: flag off, review the same day","Requests for a person above baseline: hold at 10%"],
+ ramp:["Task completion below the bar for two windows: back to the iteration loop","Requests for a person above baseline: hold the ramp","90th-percentile latency above threshold: hold, no rollback","No data for a window: treat as a failure"],
+ ga:["Any must-have failing in a new customer's segment: restrict that customer","A partner's answer turns to no: hold and interview its working team","Every failed live call becomes a new eval case"]};
+function kanoOf(d,s){return d.id==="barge"&&s.useCase==="transactional"?"must":d.kano}
+function evalDim(d,s){const b=BARS[s.stage],k=kanoOf(d,s),v=s.scores[d.id];
+ if(k==="must"){const ok=v.worst>=b.must;return {k,ok,gated:true,margin:v.worst-b.must,bar:"worst ≥ "+b.must,severe:v.worst<b.must-5}}
+ if(k==="perf"){const okA=v.avg>=b.perf,okW=b.perfWorst==null||v.worst>=b.perfWorst;
+  return {k,ok:okA&&okW,gated:true,margin:Math.min(v.avg-b.perf,b.perfWorst==null?99:v.worst-b.perfWorst),bar:"avg ≥ "+b.perf+(b.perfWorst==null?"":", worst ≥ "+b.perfWorst)}}
+ return {k,ok:true,gated:false,margin:99,bar:"tracked, never blocks"}}
+function decide(s){
+ const rows=DIMS.map(d=>({d,r:evalDim(d,s)}));
+ const mustFail=rows.filter(x=>x.r.k==="must"&&!x.r.ok),perfFail=rows.filter(x=>x.r.k==="perf"&&!x.r.ok);
+ const missing=NEEDS[s.stage].filter(n=>!s.ev[n]);
+ if(s.stage==="ga"&&s.partners<3) missing.unshift("partners");
+ const why=[];let o,sum,msg;
+ const lag=rows.filter(x=>x.r.gated).sort((a,b)=>a.r.margin-b.r.margin)[0];
+ if(mustFail.length){
+  const near=mustFail.every(x=>!x.r.severe);
+  mustFail.forEach(x=>why.push(`${x.d.name} is a must-have and its worst segment is at ${s.scores[x.d.id].worst}, under the bar of ${BARS[s.stage].must}`));
+  if(near){o="evidence";sum="A must-have is within five points of the bar. Run one more model update and re-test before deciding.";
+   msg="We are close on the basics and will re-test after the next model update. We will give you a decision date this week.";}
+  else{o="delay";sum="A must-have fails. This language is not production-ready at this gate, whatever the other scores say.";
+   msg="This language is not production-ready yet. No better models exist today; we expect to re-test on a stated date"+(s.ev.chat?", and we can launch chat in this language now so you are live while voice improves.":".");}
+ } else if(missing.length){
+  o="evidence";sum="The scores pass, but the evidence behind them is incomplete.";
+  missing.forEach(n=>why.push(n==="partners"?`${s.partners} of 3 design partners say yes; GA needs three`:NEED_TXT[n]));
+  msg="Quality looks good so far. Before we go further we need the items below in place, and we will decide once they are.";
+ } else if(perfFail.length){
+  o="restrict";
+  sum=s.stage==="ga"?"Must-haves pass, but performers are under the GA bar. Stay with design partners and do not open GA yet.":"Must-haves pass. Go ahead with a narrower launch while the weak dimensions are fixed.";
+  perfFail.forEach(x=>why.push(`${x.d.name} is under the bar (${x.r.bar}); restrict to ${x.d.fix}`));
+  msg="This is usable with caveats. We recommend starting with a narrower scope, and we commit to continuous improvement on the items listed.";
+ } else {
+  o="proceed";sum="Every requirement at this gate is met.";
+  why.push("All must-haves pass on the worst segment","All performers meet the bar","The evidence requirements for this gate are in place");
+  msg="We are ready for the next stage. Here is the rollout plan and the limits we know about.";
+ }
+ if(s.deadline==="high"&&o!=="proceed") why.push("The customer may churn if it waits. That changes the scope and sequence offered, not the bar. An override is made by a named executive in writing");
+ const lagTxt=lag&&lag.r.margin<10?`${lag.d.name} is the lagging dimension (${lag.r.margin<0?Math.abs(lag.r.margin)+" points under":lag.r.margin===0?"exactly at":lag.r.margin+" points over"} its bar). Send it to engineering for the next model update.`:"No dimension is close to its bar. Keep the weekly scoring cadence.";
+ return {o,sum,why,msg,lagTxt,rows,next:NEXT[s.stage]};
+}
+const PRESETS={
+ a:{lang:"Example language A",stage:"pilot",tier:"1",useCase:"faq",deadline:"low",partners:0,ev:{telemetry:1,rollback:1,team:1,partnerYes:0,alerts:0,limits:0,chat:1},
+  scores:{intel:[99,97],asr:[96,92],addr:[82,70],noise:[80,66],lat:[88,74],barge:[78,64],reg:[84,76],pron:[86,78],tone:[80,72],cad:[70,60]}},
+ b:{lang:"Example language B",stage:"ramp",tier:"2",useCase:"faq",deadline:"low",partners:1,ev:{telemetry:1,rollback:1,team:1,partnerYes:1,alerts:0,limits:0,chat:1},
+  scores:{intel:[99,97],asr:[97,95],addr:[80,66],noise:[71,48],lat:[84,70],barge:[79,65],reg:[82,74],pron:[83,72],tone:[78,68],cad:[66,55]}},
+ c:{lang:"Example language C",stage:"pilot",tier:"3",useCase:"transactional",deadline:"high",partners:0,ev:{telemetry:1,rollback:1,team:1,partnerYes:0,alerts:0,limits:0,chat:1},
+  scores:{intel:[81,62],asr:[88,79],addr:[70,58],noise:[66,50],lat:[80,66],barge:[72,60],reg:[64,52],pron:[61,48],tone:[60,50],cad:[45,38]}},
+ d:{lang:"Example language D",stage:"ga",tier:"1",useCase:"faq",deadline:"low",partners:1,ev:{telemetry:1,rollback:1,team:1,partnerYes:1,alerts:0,limits:1,chat:1},
+  scores:{intel:[100,99],asr:[99,97],addr:[92,84],noise:[90,80],lat:[93,82],barge:[90,78],reg:[92,86],pron:[93,85],tone:[90,82],cad:[82,74]}}};
+function fromPreset(p){const s=JSON.parse(JSON.stringify(p));Object.keys(s.scores).forEach(k=>s.scores[k]={avg:s.scores[k][0],worst:s.scores[k][1]});Object.keys(s.ev).forEach(k=>s.ev[k]=!!s.ev[k]);return s}
+if(typeof module!=="undefined") module.exports={decide,fromPreset,PRESETS};
+</script>
+<script>
+(()=>{ if(typeof document==="undefined") return;
+const $=id=>document.getElementById(id);
+const OUT={proceed:"Proceed",restrict:"Restrict exposure",evidence:"Gather more evidence",delay:"Delay with a date"};
+const EV=[["telemetry","Telemetry live before the first call"],["rollback","Rollback tested"],["team","Partner's working team committed to test"],["partnerYes","This partner says yes to the North Star question"],["alerts","Alerts and monitoring in place"],["limits","Known limits documented"],["chat","Chat is available in this language"]];
+const TIER={1:"Expected path: one partner cycle, then ramp.",2:"Expected path: the full path, with a restricted launch first.",3:"Expected path: a delay with a date is likely. Offer chat first."};
+let s=fromPreset(PRESETS.b);
+$("checks").innerHTML=EV.map(([k,t])=>`<label data-ev="${k}"><input type="checkbox" id="ev-${k}"><span>${t}</span></label>`).join("");
+$("rows").innerHTML=DIMS.map(d=>`<tr data-d="${d.id}"><td><strong>${d.name}</strong><small>${d.sub}</small></td><td><span class="chip" id="k-${d.id}"></span></td>
+<td class="n"><input class="num" type="number" min="0" max="100" id="a-${d.id}" aria-label="${d.name} average"></td>
+<td class="n"><input class="num" type="number" min="0" max="100" id="w-${d.id}" aria-label="${d.name} worst segment"></td>
+<td><span class="bar" id="b-${d.id}"></span></td><td><span class="st" id="s-${d.id}"></span></td></tr>`).join("");
+const clamp=v=>Math.max(0,Math.min(100,Number(v)||0));
+function load(){ $("lang").value=s.lang; $("partners").value=s.partners;
+ EV.forEach(([k])=>$("ev-"+k).checked=s.ev[k]);
+ DIMS.forEach(d=>{$("a-"+d.id).value=s.scores[d.id].avg;$("w-"+d.id).value=s.scores[d.id].worst;}); render(); }
+function render(){
+ document.querySelectorAll(".seg").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(s[g.dataset.key])))));
+ $("stage-hint").textContent=STAGE[s.stage].door; $("tier-hint").textContent=TIER[s.tier];
+ const need=NEEDS[s.stage].concat(["chat"]);
+ document.querySelectorAll("#checks label").forEach(l=>l.hidden=!need.includes(l.dataset.ev));
+ const r=decide(s);
+ r.rows.forEach(({d,r:x})=>{const k=$("k-"+d.id);k.textContent={must:"Must-have",perf:"Performer",delight:"Delighter"}[x.k];k.className="chip k-"+x.k;
+  $("b-"+d.id).textContent=x.bar; const st=$("s-"+d.id);
+  st.textContent=!x.gated?"Tracked":x.ok?"Pass":x.k==="must"?"Fails":"Under bar"; st.className="st "+(!x.gated?"na":x.ok?"pass":x.k==="must"?"fail":"low");});
+ $("verdict").dataset.o=r.o; $("v-gate").textContent=`${s.lang} · ${STAGE[s.stage].name}`;
+ $("v-out").textContent=OUT[r.o]; $("v-sum").textContent=r.sum;
+ $("v-why").innerHTML=r.why.map(w=>`<li>${w}.</li>`).join(""); $("v-msg").textContent=r.msg; $("v-lag").textContent=r.lagTxt;
+ $("v-next-h").textContent=r.o==="proceed"?"Rollback triggers for the stage you are entering":"Triggers that will apply once this gate opens";
+ $("v-next").innerHTML=r.next.map(w=>`<li>${w}.</li>`).join("");
+ window.__record=`${s.lang} | ${STAGE[s.stage].name}\nDecision: ${OUT[r.o]}\n${r.sum}\nWhy:\n- ${r.why.join("\n- ")}\nFix first: ${r.lagTxt}\nCustomer message: ${r.msg}`;
+}
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{s[b.parentElement.dataset.key]=b.dataset.v;unpress();render();}));
+EV.forEach(([k])=>$("ev-"+k).addEventListener("change",e=>{s.ev[k]=e.target.checked;unpress();render();}));
+DIMS.forEach(d=>{$("a-"+d.id).addEventListener("input",e=>{s.scores[d.id].avg=clamp(e.target.value);unpress();render();});
+ $("w-"+d.id).addEventListener("input",e=>{s.scores[d.id].worst=clamp(e.target.value);unpress();render();});});
+$("partners").addEventListener("input",e=>{s.partners=Math.max(0,Number(e.target.value)||0);unpress();render();});
+$("lang").addEventListener("input",e=>{s.lang=e.target.value;render();});
+function unpress(){document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed","false"));}
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{s=fromPreset(PRESETS[b.dataset.preset]);load();unpress();b.setAttribute("aria-pressed","true");}));
+$("copy").addEventListener("click",async()=>{const b=$("copy");try{await navigator.clipboard.writeText(window.__record);b.textContent="Copied";}catch(e){b.textContent="Copy not available here";}setTimeout(()=>b.textContent="Copy decision record",1600);});
+load();
+})();
+</script>
+</body>
+</html>
